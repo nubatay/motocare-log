@@ -2,7 +2,6 @@
 // It returns clean Dart objects (Motorcycle) to the rest of the app.
 
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter/foundation.dart';
 
 /// A simple data model representing a row in the `motorcycles` table.
 class Motorcycle {
@@ -115,8 +114,6 @@ class MotorcycleRepository {
         'is_archived': false,
       });
     } catch (e) {
-      // 3. Print the exact error to the terminal so we can see it!
-      debugPrint('ADD MOTORCYCLE ERROR: $e');
       throw const MotorcycleFailure(
         'Could not add motorcycle. Please try again.',
       );
