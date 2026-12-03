@@ -17,9 +17,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadData();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
   }
 
   Future<void> _loadData() async {
@@ -46,6 +44,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   @override
   Widget build(BuildContext context) {
     final bikeProvider = context.watch<MotorcycleProvider>();
+    final odoProvider = context.watch<OdometerProvider>();
     final serviceProvider = context.watch<ServiceProvider>();
     final activeBike = bikeProvider.activeBike;
     final theme = Theme.of(context);
@@ -58,6 +57,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       );
     }
 
+    final estimatedOdo = odoProvider.estimate?.estimatedKm ?? activeBike.currentOdometer;
     final overdueItems = serviceProvider.overviews.where((o) => o.status.status == ServiceStatus.overdue).toList();
     final dueSoonItems = serviceProvider.overviews.where((o) => o.status.status == ServiceStatus.dueSoon).toList();
 
@@ -66,7 +66,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       body: RefreshIndicator(
         onRefresh: _loadData,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             if (overdueItems.isEmpty && dueSoonItems.isEmpty)
               const Padding(
@@ -76,7 +76,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
             // OVERDUE SECTION
             if (overdueItems.isNotEmpty) ...[
-              Text('Overdue', style: theme.textTheme.titleLarge?.copyWith(color: isDark ? const Color(0xFFFF8A80) : const Color(0xFFD32F2F), fontWeight: FontWeight.bold)),
+              Text(
+                'Overdue', 
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: isDark ? AppTokens.overdueDark : AppTokens.overdueLight, 
+                  fontWeight: FontWeight.bold
+                )
+              ),
               const SizedBox(height: AppSpacing.sm),
               ...overdueItems.map((o) => Card(
                 margin: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -87,10 +93,17 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF3B1A1D) : const Color(0xFFFDECEA), 
-                      borderRadius: BorderRadius.circular(20)
+                      color: isDark ? AppTokens.overdueBgDark : AppTokens.overdueBgLight, 
+                      borderRadius: BorderRadius.circular(AppRadius.pill)
                     ),
-                    child: Text('Overdue', style: TextStyle(color: isDark ? const Color(0xFFFF8A80) : const Color(0xFFD32F2F), fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: Text(
+                      'Overdue', 
+                      style: TextStyle(
+                        color: isDark ? AppTokens.overdueDark : AppTokens.overdueLight, 
+                        fontSize: 12, 
+                        fontWeight: FontWeight.bold
+                      )
+                    ),
                   ),
                 ),
               )),
@@ -100,31 +113,50 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
             // DUE SOON SECTION
             if (dueSoonItems.isNotEmpty) ...[
-              Text('Due soon', style: theme.textTheme.titleLarge?.copyWith(color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFED6C02), fontWeight: FontWeight.bold)),
+              Text(
+                'Due soon', 
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: isDark ? AppTokens.dueSoonDark : AppTokens.dueSoonLight, 
+                  fontWeight: FontWeight.bold
+                )
+              ),
               const SizedBox(height: AppSpacing.sm),
-              ...dueSoonItems.map((o) => Card(
-                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),
-                  title: Text(o.type.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('Due in about ${o.status.dueKm != null ? '${o.status.dueKm! - (activeBike.currentOdometer)} km' : 'soon'}'),
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF33210A) : const Color(0xFFFFF4E5), 
-                      borderRadius: BorderRadius.circular(20)
+              ...dueSoonItems.map((o) {
+                // Use estimatedOdo to match the ServiceCalculator logic
+                final remaining = o.status.dueKm != null ? (o.status.dueKm! - estimatedOdo) : 0;
+                
+                return Card(
+                  margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),
+                    title: Text(o.type.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(o.status.dueKm != null ? 'Due in about $remaining km' : 'Due soon'),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppTokens.dueSoonBgDark : AppTokens.dueSoonBgLight, 
+                        borderRadius: BorderRadius.circular(AppRadius.pill)
+                      ),
+                      child: Text(
+                        'Due soon', 
+                        style: TextStyle(
+                          color: isDark ? AppTokens.dueSoonDark : AppTokens.dueSoonLight, 
+                          fontSize: 12, 
+                          fontWeight: FontWeight.bold
+                        )
+                      ),
                     ),
-                    child: Text('Due soon', style: TextStyle(color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFED6C02), fontSize: 12, fontWeight: FontWeight.bold)),
                   ),
-                ),
-              )),
+                );
+              }),
             ],
 
             const SizedBox(height: AppSpacing.xl),
             Center(
               child: Text(
-                'On a phone, an alert is also sent.',
-                style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant),
+                'On your phone, due soon and overdue items also arrive as notifications. On the web, this list is your reminder.',
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
               ),
             ),
           ],

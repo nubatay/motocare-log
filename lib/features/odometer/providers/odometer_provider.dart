@@ -173,6 +173,36 @@ class OdometerProvider extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------
+  // NEW: Update Daily Distance
+  // ---------------------------------------------------------------
+  Future<bool> updateDailyDistance({
+    required String motorcycleId,
+    required double km,
+    required int currentOdometerFallback,
+  }) async {
+    _setLoading(true);
+    try {
+      await _repo.updateDailyDistance(motorcycleId, km);
+      
+      // Reload readings to recalculate the estimate using the new daily distance
+      await loadReadings(
+        motorcycleId: motorcycleId,
+        dailyDistanceKm: km,
+        currentOdometerFallback: currentOdometerFallback,
+      );
+      return true;
+    } on OdometerFailure catch (e) {
+      _errorMessage = e.message;
+      return false;
+    } catch (_) {
+      _errorMessage = 'Could not save daily distance.';
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // ---------------------------------------------------------------
   // Suggest Daily Distance (based on last 90 days of readings)
   // ---------------------------------------------------------------
   double? suggestDailyDistance() {

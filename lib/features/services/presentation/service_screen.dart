@@ -135,18 +135,18 @@ class _ServiceCard extends StatelessWidget {
 
     switch (overview.status.status) {
       case ServiceStatus.overdue:
-        badgeColor = isDark ? const Color(0xFF3B1A1D) : const Color(0xFFFDECEA);
-        textColor = isDark ? const Color(0xFFFF8A80) : const Color(0xFFD32F2F);
+        badgeColor = isDark ? AppTokens.overdueBgDark : AppTokens.overdueBgLight;
+        textColor = isDark ? AppTokens.overdueDark : AppTokens.overdueLight;
         statusText = 'Overdue';
         break;
       case ServiceStatus.dueSoon:
-        badgeColor = isDark ? const Color(0xFF33210A) : const Color(0xFFFFF4E5);
-        textColor = isDark ? const Color(0xFFFFB74D) : const Color(0xFFED6C02);
+        badgeColor = isDark ? AppTokens.dueSoonBgDark : AppTokens.dueSoonBgLight;
+        textColor = isDark ? AppTokens.dueSoonDark : AppTokens.dueSoonLight;
         statusText = 'Due soon';
         break;
       case ServiceStatus.ok:
-        badgeColor = isDark ? const Color(0xFF1B3324) : const Color(0xFFEDF7ED);
-        textColor = isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32);
+        badgeColor = isDark ? AppTokens.okBgDark : AppTokens.okBgLight;
+        textColor = isDark ? AppTokens.okDark : AppTokens.okLight;
         statusText = 'OK';
         break;
       case ServiceStatus.noRecord:

@@ -64,7 +64,6 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
                         if (val != null) {
                           setState(() {
                             selectedType = val;
-                            // If license, clear bike. Otherwise, pick the first bike.
                             if (val == 'license') {
                               selectedBikeId = null;
                             } else if (selectedBikeId == null && bikes.isNotEmpty) {
@@ -73,17 +72,23 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
                           });
                         }
                       },
-                      decoration: const InputDecoration(labelText: 'Type'),
+                      decoration: const InputDecoration(
+                        labelText: 'Type',
+                        hintText: 'e.g. Registration',
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
 
                     if (selectedType != 'license') ...[
                       DropdownButtonFormField<String>(
-                        key: ValueKey(selectedType), // force rebuild when type changes
+                        key: ValueKey(selectedType),
                         initialValue: selectedBikeId,
                         items: bikes.map((b) => DropdownMenuItem(value: b.id, child: Text(b.nickname))).toList(),
                         onChanged: (val) => setState(() => selectedBikeId = val),
-                        decoration: const InputDecoration(labelText: 'Motorcycle'),
+                        decoration: const InputDecoration(
+                          labelText: 'Motorcycle',
+                          hintText: 'Select a bike',
+                        ),
                         validator: (val) => val == null ? 'Select a motorcycle' : null,
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -100,8 +105,11 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
                         if (picked != null) setState(() => selectedDate = picked);
                       },
                       child: InputDecorator(
-                        decoration: const InputDecoration(labelText: 'Due Date'),
-                        child: Text('${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}'),
+                        decoration: const InputDecoration(
+                          labelText: 'Due Date',
+                          hintText: 'Nov 14, 2026',
+                        ),
+                        child: Text(_shortDate(selectedDate)),
                       ),
                     ),
                   ],
@@ -160,6 +168,7 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
     final provider = context.watch<RenewalProvider>();
     final bikeProvider = context.watch<MotorcycleProvider>();
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Renewal dates')),
@@ -173,13 +182,12 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
                       Center(child: Text('No renewals added yet.')),
                     ])
                   : ListView.builder(
-                      padding: const EdgeInsets.all(AppSpacing.md),
+                      padding: const EdgeInsets.all(AppSpacing.screen),
                       itemCount: provider.renewals.length,
                       itemBuilder: (context, index) {
                         final renewal = provider.renewals[index];
                         final status = provider.getStatus(renewal);
 
-                        // Find the bike name for display
                         String bikeName = '';
                         if (renewal.motorcycleId != null) {
                           try {
@@ -194,18 +202,18 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
 
                         switch (status) {
                           case RenewalStatus.overdue:
-                            badgeColor = theme.colorScheme.errorContainer;
-                            textColor = theme.colorScheme.onErrorContainer;
+                            badgeColor = isDark ? AppTokens.overdueBgDark : AppTokens.overdueBgLight;
+                            textColor = isDark ? AppTokens.overdueDark : AppTokens.overdueLight;
                             statusText = 'Overdue';
                             break;
                           case RenewalStatus.dueSoon:
-                            badgeColor = Colors.orange.shade200;
-                            textColor = Colors.orange.shade900;
+                            badgeColor = isDark ? AppTokens.dueSoonBgDark : AppTokens.dueSoonBgLight;
+                            textColor = isDark ? AppTokens.dueSoonDark : AppTokens.dueSoonLight;
                             statusText = 'Due soon';
                             break;
                           case RenewalStatus.ok:
-                            badgeColor = Colors.green.shade100;
-                            textColor = Colors.green.shade900;
+                            badgeColor = isDark ? AppTokens.okBgDark : AppTokens.okBgLight;
+                            textColor = isDark ? AppTokens.okDark : AppTokens.okLight;
                             statusText = 'OK';
                             break;
                         }
@@ -217,14 +225,20 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
                               renewal.renewalType[0].toUpperCase() + renewal.renewalType.substring(1),
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
-                            subtitle: Text('$bikeName${renewal.dueDate.year}-${renewal.dueDate.month.toString().padLeft(2, '0')}-${renewal.dueDate.day.toString().padLeft(2, '0')}'),
+                            subtitle: Text('$bikeName${_shortDate(renewal.dueDate)}'),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(8)),
-                                  child: Text(statusText, style: TextStyle(color: textColor, fontSize: 12, fontWeight: FontWeight.bold)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: badgeColor, 
+                                    borderRadius: BorderRadius.circular(AppRadius.pill)
+                                  ),
+                                  child: Text(
+                                    statusText, 
+                                    style: TextStyle(color: textColor, fontSize: 12, fontWeight: FontWeight.bold)
+                                  ),
                                 ),
                                 PopupMenuButton<String>(
                                   onSelected: (val) {
@@ -249,5 +263,10 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
         label: const Text('Add renewal'),
       ),
     );
+  }
+
+  String _shortDate(DateTime d) {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 }

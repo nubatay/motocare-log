@@ -6,16 +6,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/theme/theme_provider.dart';
-import '../../auth/providers/auth_provider.dart'; 
-import '../../motorcycles/presentation/my_motorcycles_screen.dart';
-import 'dashboard_screen.dart';
-import '../../services/presentation/history_screen.dart';
-import '../../services/presentation/service_intervals_screen.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../motorcycles/providers/motorcycle_provider.dart';
-import '../../reminders/presentation/reminders_screen.dart';
+import '../../motorcycles/presentation/my_motorcycles_screen.dart';
+import '../../odometer/presentation/update_odometer_screen.dart';
 import '../../renewals/presentation/renewals_screen.dart';
 import '../../expenses/presentation/expense_summary_screen.dart';
+import '../../reminders/presentation/reminders_screen.dart';
+import '../../services/presentation/history_screen.dart';
+import '../../services/presentation/service_intervals_screen.dart';
+import '../../settings/presentation/appearance_screen.dart';
+import 'dashboard_screen.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
@@ -109,40 +110,22 @@ class HistoryPlaceholder extends StatelessWidget {
 class MorePlaceholder extends StatelessWidget {
   const MorePlaceholder({super.key});
 
-    void _showThemeDialog(BuildContext context) {
-    final themeProvider = context.read<ThemeProvider>();
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Appearance'),
-        content: RadioGroup<ThemeMode>(
-          groupValue: themeProvider.themeMode,
-          onChanged: (mode) {
-            if (mode != null) {
-              themeProvider.setThemeMode(mode);
-              Navigator.pop(context);
-            }
-          },
-          child: const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RadioListTile<ThemeMode>(
-                title: Text('System Default'),
-                value: ThemeMode.system,
-              ),
-              RadioListTile<ThemeMode>(
-                title: Text('Light Mode'),
-                value: ThemeMode.light,
-              ),
-              RadioListTile<ThemeMode>(
-                title: Text('Dark Mode'),
-                value: ThemeMode.dark,
-              ),
-            ],
-          ),
-        ),
-      ),
+  // A small helper so every "needs an active bike" tile fails gracefully
+  // instead of crashing when there's no active motorcycle.
+  void _openWithActiveBike(
+    BuildContext context,
+    Widget Function(BuildContext, dynamic bike) builder,
+  ) {
+    final bike = context.read<MotorcycleProvider>().activeBike;
+    if (bike == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No active motorcycle.')),
+      );
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (ctx) => builder(ctx, bike)),
     );
   }
 
@@ -153,39 +136,66 @@ class MorePlaceholder extends StatelessWidget {
       body: ListView(
         children: [
           ListTile(
+            leading: const Icon(Icons.speed_outlined),
+            title: const Text('Update odometer'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _openWithActiveBike(
+              context,
+              (_, bike) => UpdateOdometerScreen(bike: bike),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.tune_outlined),
+            title: const Text('Service intervals'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _openWithActiveBike(
+              context,
+              (_, bike) => ServiceIntervalsScreen(bike: bike),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.payments_outlined),
+            title: const Text('Expense summary'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ExpenseSummaryScreen()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.event_repeat_outlined),
+            title: const Text('Renewal dates'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const RenewalsScreen()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Reminders'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const RemindersScreen()),
+            ),
+          ),
+
+          const Divider(),
+
+          // Appearance now opens the dedicated screen from the design spec.
+          ListTile(
             leading: const Icon(Icons.palette_outlined),
             title: const Text('Appearance'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showThemeDialog(context),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AppearanceScreen()),
+            ),
           ),
-          ListTile(
-            title: const Text('Renewal Dates'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RenewalsScreen())),
-          ),
-          ListTile(
-            title: const Text('Reminders'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RemindersScreen())),
-          ),
-          ListTile(
-            title: const Text('Service Intervals'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              final bike = context.read<MotorcycleProvider>().activeBike;
-              if (bike != null) {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceIntervalsScreen(bike: bike)));
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No active motorcycle.')));
-              }
-            },
-          ),
-          ListTile(
-            title: const Text('Expense Summary'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExpenseSummaryScreen())),
-          ),
+
           const Divider(),
+
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Log out'),

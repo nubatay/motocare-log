@@ -1,8 +1,3 @@
-// lib/features/motorcycles/presentation/add_edit_motorcycle_screen.dart
-//
-// This screen handles both creating a new motorcycle and editing an existing one.
-// If `widget.bike` is null, it's in "Add" mode. If it's not null, it's in "Edit" mode.
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +7,6 @@ import '../data/motorcycle_repository.dart';
 import '../providers/motorcycle_provider.dart';
 
 class AddEditMotorcycleScreen extends StatefulWidget {
-  // Pass a bike to edit it. Leave it null to add a new one.
   final Motorcycle? bike;
 
   const AddEditMotorcycleScreen({super.key, this.bike});
@@ -35,13 +29,11 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
   @override
   void initState() {
     super.initState();
-    // If editing, pre-fill the fields with the bike's data.
-    // If adding, start with empty fields (or 0 for odometer).
     _nicknameController = TextEditingController(text: widget.bike?.nickname ?? '');
     _modelController = TextEditingController(text: widget.bike?.model ?? '');
     _yearController = TextEditingController(text: widget.bike?.year?.toString() ?? '');
     _odometerController = TextEditingController(text: widget.bike?.currentOdometer.toString() ?? '0');
-     _dailyDistanceController = TextEditingController(
+    _dailyDistanceController = TextEditingController(
         text: widget.bike != null && widget.bike!.dailyDistanceKm > 0 
             ? widget.bike!.dailyDistanceKm.toString() 
             : '');
@@ -63,7 +55,6 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
     FocusScope.of(context).unfocus();
     final provider = context.read<MotorcycleProvider>();
 
-    // Parse the inputs safely (Validators already checked they are valid).
     final year = _yearController.text.trim().isEmpty 
         ? null 
         : int.parse(_yearController.text.trim());
@@ -94,7 +85,7 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
     }
   }
 
-    Future<void> _archiveBike() async {
+  Future<void> _archiveBike() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -113,7 +104,6 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
         content: const Text(
             'This bike will be hidden from your main list. You can still view it in the Archived section. All service history is kept.'),
         actions: [
-          // Removed Cancel button
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Archive'),
@@ -128,7 +118,7 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
     }
   }
 
-    Future<void> _deleteBike() async {
+  Future<void> _deleteBike() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -147,7 +137,6 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
         content: const Text(
             'WARNING: This will permanently delete this motorcycle AND all of its service records and odometer readings. This cannot be undone.'),
         actions: [
-          // Removed Cancel button
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
@@ -175,7 +164,7 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
         title: Text(_isEditing ? 'Edit Motorcycle' : 'Add Motorcycle'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.screen),
         child: Form(
           key: _formKey,
           child: Column(
@@ -184,7 +173,10 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
               // --- Nickname ---
               TextFormField(
                 controller: _nicknameController,
-                decoration: const InputDecoration(labelText: 'Nickname (e.g. Daily Rider)'),
+                decoration: const InputDecoration(
+                  labelText: 'Nickname',
+                  hintText: 'e.g. Daily Rider',
+                ),
                 validator: Validators.nickname,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -192,7 +184,10 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
               // --- Model ---
               TextFormField(
                 controller: _modelController,
-                decoration: const InputDecoration(labelText: 'Model (e.g. Honda Click)'),
+                decoration: const InputDecoration(
+                  labelText: 'Model',
+                  hintText: 'e.g. Honda Click',
+                ),
                 validator: Validators.model,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -201,7 +196,10 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
               TextFormField(
                 controller: _yearController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Year (Optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Year (Optional)',
+                  hintText: 'e.g. 2023',
+                ),
                 validator: Validators.year,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -210,7 +208,10 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
               TextFormField(
                 controller: _odometerController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Current Odometer (km)'),
+                decoration: const InputDecoration(
+                  labelText: 'Current Odometer (km)',
+                  hintText: 'e.g. 12500',
+                ),
                 validator: Validators.odometer,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -220,7 +221,8 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
                 controller: _dailyDistanceController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
-                  labelText: 'Estimated Daily Distance (km) - Optional',
+                  labelText: 'Daily Distance (km) - Optional',
+                  hintText: 'e.g. 25',
                   helperText: 'Used for estimating mileage between readings.',
                 ),
                 validator: Validators.dailyDistance,

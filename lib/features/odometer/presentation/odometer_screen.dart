@@ -1,7 +1,5 @@
-// Displays the estimated mileage, daily distance settings, and a history
-// of all odometer readings for a specific motorcycle.
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -23,10 +21,7 @@ class _OdometerScreenState extends State<OdometerScreen> {
   @override
   void initState() {
     super.initState();
-    // Load the history when the screen opens.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refreshData();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshData());
   }
 
   Future<void> _refreshData() async {
@@ -37,7 +32,7 @@ class _OdometerScreenState extends State<OdometerScreen> {
         );
   }
 
-    Future<void> _deleteReading(String id) async {
+  Future<void> _deleteReading(String id) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -55,7 +50,6 @@ class _OdometerScreenState extends State<OdometerScreen> {
         ),
         content: const Text('This will permanently delete this reading.'),
         actions: [
-          // Removed the Cancel button
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
             onPressed: () => Navigator.pop(c, true),
@@ -88,7 +82,7 @@ class _OdometerScreenState extends State<OdometerScreen> {
       body: RefreshIndicator(
         onRefresh: _refreshData,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             if (provider.errorMessage != null) ...[
               Container(
@@ -105,33 +99,47 @@ class _OdometerScreenState extends State<OdometerScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
             ],
-            // --- Estimate Card ---
-            Card(
-              color: theme.colorScheme.surfaceContainerHighest,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  children: [
-                    Text('Estimated Mileage', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      provider.estimate != null ? '${provider.estimate!.estimatedKm} km' : '--- km',
-                      style: theme.textTheme.displaySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+            
+            // --- Updated Estimate Card (Dark Navy) ---
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppTokens.mileageCard,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Estimated mileage',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.75),
                     ),
-                    if (provider.estimate?.isStale == true)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.sm),
-                        child: Text(
-                          'Estimate is stale. Please log a recent reading.',
-                          style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold),
-                          textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    provider.estimate != null ? '${provider.estimate!.estimatedKm} km' : '--- km',
+                    style: GoogleFonts.spaceGrotesk(
+                      fontSize: 40,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      height: 1.05,
+                    ),
+                  ),
+                  if (provider.estimate?.isStale == true)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Text(
+                        'Estimate is stale. Please log a recent reading.',
+                        style: TextStyle(
+                          color: theme.colorScheme.error, 
+                          fontWeight: FontWeight.bold
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -165,15 +173,13 @@ class _OdometerScreenState extends State<OdometerScreen> {
           ],
         ),
       ),
-            floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async { // <-- ADD async
-          // <-- ADD await
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
           await Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => UpdateOdometerScreen(bike: widget.bike), 
             ),
           );
-          // <-- ADD this line to refresh the screen when you come back!
           if (mounted) _refreshData(); 
         },
         icon: const Icon(Icons.add),

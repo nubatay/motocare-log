@@ -37,13 +37,20 @@ class ServiceIntervalsScreen extends StatelessWidget {
               TextFormField(
                 controller: kmController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Kilometers (km)'),
+                decoration: const InputDecoration(
+                  labelText: 'Kilometers (km)',
+                  hintText: 'e.g. 5000',
+                ),
                 validator: (v) => v != null && v.isNotEmpty && int.tryParse(v) == null ? 'Enter a number' : null,
               ),
+              const SizedBox(height: AppSpacing.sm),
               TextFormField(
                 controller: monthController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Months'),
+                decoration: const InputDecoration(
+                  labelText: 'Months',
+                  hintText: 'e.g. 6',
+                ),
                 validator: (v) => v != null && v.isNotEmpty && int.tryParse(v) == null ? 'Enter a number' : null,
               ),
             ],

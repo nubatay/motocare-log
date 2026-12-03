@@ -70,42 +70,43 @@ class _LogServiceScreenState extends State<LogServiceScreen> {
 
     if (success && mounted) {
       context.read<MotorcycleProvider>().loadMotorcycles();
-      Navigator.pop(context); // Close screen after save
+      Navigator.pop(context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ServiceProvider>();
+    final odoProvider = context.watch<OdometerProvider>();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final latest = odoProvider.latestReading;
     
     return Scaffold(
-      appBar: AppBar(title: const Text('Log service record')), // Auto back arrow
+      appBar: AppBar(title: const Text('Log service')), 
       body: provider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.screen),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // --- Service Type ---
                     DropdownButtonFormField<ServiceType>(
                       initialValue: _selectedType,
                       items: provider.overviews.map((o) => DropdownMenuItem(value: o.type, child: Text(o.type.name))).toList(),
                       onChanged: (val) => setState(() => _selectedType = val),
-                      decoration: const InputDecoration(labelText: 'Service type'),
+                      decoration: const InputDecoration(
+                        labelText: 'Service type',
+                        hintText: 'Oil change',
+                      ),
                       validator: (val) => val == null ? 'Required' : null,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     
-                    TextFormField(
-                      controller: _odoController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Odometer (km)'),
-                      validator: Validators.odometer,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-
+                    // --- Date ---
                     InkWell(
                       onTap: () async {
                         final picked = await showDatePicker(
@@ -117,30 +118,64 @@ class _LogServiceScreenState extends State<LogServiceScreen> {
                         if (picked != null) setState(() => _selectedDate = picked);
                       },
                       child: InputDecorator(
-                        decoration: const InputDecoration(labelText: 'Date'),
-                        child: Text('${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}'),
+                        decoration: const InputDecoration(
+                          labelText: 'Date',
+                          hintText: 'Nov 14, 2026',
+                        ),
+                        child: Text(_shortDate(_selectedDate)),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
 
+                    // --- Odometer ---
+                    TextFormField(
+                      controller: _odoController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Odometer (km)',
+                        hintText: '12500',
+                        helperText: latest != null ? 'Your last reading was ${latest.valueKm} km.' : null,
+                      ),
+                      validator: Validators.odometer,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // --- Cost ---
                     TextFormField(
                       controller: _costController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Cost (PHP)'),
+                      decoration: const InputDecoration(
+                        labelText: 'Cost (PHP)',
+                        hintText: '350.00',
+                      ),
                       validator: Validators.cost,
                     ),
                     const SizedBox(height: AppSpacing.md),
 
+                    // --- Notes ---
                     TextFormField(
                       controller: _notesController,
                       maxLines: 2,
-                      decoration: const InputDecoration(labelText: 'Notes (Optional)'),
+                      decoration: const InputDecoration(
+                        labelText: 'Notes (optional)',
+                        hintText: 'Used synthetic oil',
+                      ),
                       validator: Validators.notes,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // --- Helper Text ---
+                    Text(
+                      'Saving also records your odometer reading and updates your reminders.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
 
+                    // --- Save Button ---
                     FilledButton(
-                      onPressed: _save,
+                      onPressed: provider.isLoading ? null : _save,
                       child: const Text('Save service'),
                     ),
                   ],
@@ -148,5 +183,10 @@ class _LogServiceScreenState extends State<LogServiceScreen> {
               ),
             ),
     );
+  }
+
+  String _shortDate(DateTime d) {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return '${months[d.month - 1]} ${d.day}, ${d.year}';
   }
 }

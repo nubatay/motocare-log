@@ -89,13 +89,18 @@ class _ExpenseSummaryScreenState extends State<ExpenseSummaryScreen> {
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           // --- Filters ---
+          // Update the two DropdownButtonFormFields in the build method:
+
           DropdownButtonFormField<String>(
             initialValue: _selectedPeriod,
             items: _periods.map((p) => DropdownMenuItem(value: p, child: Text(p))).toList(),
             onChanged: (val) {
               if (val != null) setState(() => _selectedPeriod = val);
             },
-            decoration: const InputDecoration(labelText: 'Period'),
+            decoration: const InputDecoration(
+              labelText: 'Period',
+              hintText: 'e.g. This Year',
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           DropdownButtonFormField<String>(
@@ -105,7 +110,10 @@ class _ExpenseSummaryScreenState extends State<ExpenseSummaryScreen> {
             onChanged: (val) {
               if (val != null) setState(() => _selectedType = val);
             },
-            decoration: const InputDecoration(labelText: 'Service type'),
+            decoration: const InputDecoration(
+              labelText: 'Service type',
+              hintText: 'e.g. All',
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
 
