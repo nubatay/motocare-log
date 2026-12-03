@@ -20,15 +20,19 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  String? _lastLoadedBikeId;
+    String? _lastLoadedBikeId;
+  int? _lastLoadedOdometer; // <-- Add this
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final activeBike = context.watch<MotorcycleProvider>().activeBike;
+    final currentEstimate = context.watch<OdometerProvider>().estimate?.estimatedKm;
     
-    if (activeBike != null && activeBike.id != _lastLoadedBikeId) {
+    // Check if the bike changed OR the odometer changed
+    if (activeBike != null && (activeBike.id != _lastLoadedBikeId || currentEstimate != _lastLoadedOdometer)) {
       _lastLoadedBikeId = activeBike.id;
+      _lastLoadedOdometer = currentEstimate;
       
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadData(activeBike);

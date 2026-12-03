@@ -165,13 +165,16 @@ class _OdometerScreenState extends State<OdometerScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.of(context).push(
+            floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async { // <-- ADD async
+          // <-- ADD await
+          await Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => UpdateOdometerScreen(bike: widget.bike), // <-- NEW
+              builder: (_) => UpdateOdometerScreen(bike: widget.bike), 
             ),
           );
+          // <-- ADD this line to refresh the screen when you come back!
+          if (mounted) _refreshData(); 
         },
         icon: const Icon(Icons.add),
         label: const Text('Add Reading'),

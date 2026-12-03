@@ -49,13 +49,14 @@ class OdometerRepository {
   // ---------------------------------------------------------------
   // Read: Fetch all readings for a bike (newest first)
   // ---------------------------------------------------------------
-  Future<List<OdometerReading>> fetchReadings(String motorcycleId) async {
+    Future<List<OdometerReading>> fetchReadings(String motorcycleId) async {
     try {
       final response = await _client
           .from('odometer_readings')
           .select()
           .eq('motorcycle_id', motorcycleId)
-          .order('reading_date', ascending: false); // REMOVED created_at
+          .order('reading_date', ascending: false)
+          .order('value_km', ascending: false); // <-- ADD THIS LINE
 
       return response.map((json) => OdometerReading.fromJson(json)).toList();
     } catch (_) {
@@ -66,13 +67,14 @@ class OdometerRepository {
   // ---------------------------------------------------------------
   // Read: Fetch the most recent reading
   // ---------------------------------------------------------------
-  Future<OdometerReading?> fetchLatestReading(String motorcycleId) async {
+    Future<OdometerReading?> fetchLatestReading(String motorcycleId) async {
     try {
       final response = await _client
           .from('odometer_readings')
           .select()
           .eq('motorcycle_id', motorcycleId)
-          .order('reading_date', ascending: false) // REMOVED created_at
+          .order('reading_date', ascending: false)
+          .order('value_km', ascending: false) // <-- ADD THIS LINE
           .limit(1)
           .maybeSingle();
 

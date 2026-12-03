@@ -18,17 +18,30 @@ class ServiceScreen extends StatefulWidget {
 }
 
 class _ServiceScreenState extends State<ServiceScreen> {
+  // This is our "motion sensor" to detect if the odometer changed
+  int? _lastLoadedOdometer;
+
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refreshData();
-    });
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    
+    // Watch the current estimated odometer
+    final currentEstimate = context.watch<OdometerProvider>().estimate?.estimatedKm;
+    
+    // If the odometer changed (or this is the first load), refresh the data!
+    if (currentEstimate != _lastLoadedOdometer) {
+      _lastLoadedOdometer = currentEstimate;
+      
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refreshData();
+      });
+    }
   }
 
   Future<void> _refreshData() async {
     final odometerProvider = context.read<OdometerProvider>();
     
+    // Ensure odometer history is loaded
     await odometerProvider.loadReadings(
       motorcycleId: widget.bike.id,
       dailyDistanceKm: widget.bike.dailyDistanceKm,
@@ -92,10 +105,13 @@ class _ServiceScreenState extends State<ServiceScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute(
+        onPressed: () async {
+          // Wait for the log screen to close
+          await Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => LogServiceScreen(bike: widget.bike), 
           ));
+          // Force a refresh when we come back
+          if (mounted) _refreshData();
         },
         icon: const Icon(Icons.build),
         label: const Text('Log Service'),
