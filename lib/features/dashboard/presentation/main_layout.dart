@@ -180,9 +180,6 @@ class MorePlaceholder extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const RemindersScreen()),
             ),
           ),
-
-          const Divider(),
-
           // Appearance now opens the dedicated screen from the design spec.
           ListTile(
             leading: const Icon(Icons.palette_outlined),
