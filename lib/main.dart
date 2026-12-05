@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme/app_theme.dart';
-import 'core/theme/theme_provider.dart'; // <-- NEW IMPORT
+import 'core/theme/theme_provider.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/presentation/auth_gate.dart';
@@ -33,46 +35,103 @@ class MotoCareApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
+      // Things that belong to the DEVICE, or that hold no rider data.
+      // They live as long as the app and survive logout.
       providers: [
-        // --- NEW: Theme Provider ---
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
-
-        // --- AUTH ---
         Provider<AuthRepository>(create: (_) => AuthRepository(supabase)),
         ChangeNotifierProvider<AuthProvider>(
-            create: (context) => AuthProvider(context.read<AuthRepository>())),
-
-        // --- MOTORCYCLES ---
-        Provider<MotorcycleRepository>(create: (_) => MotorcycleRepository(supabase)),
-        ChangeNotifierProvider<MotorcycleProvider>(
-            create: (context) => MotorcycleProvider(context.read<MotorcycleRepository>())),
-
-        // --- ODOMETER ---
-        Provider<OdometerRepository>(create: (_) => OdometerRepository(supabase)),
-        ChangeNotifierProvider<OdometerProvider>(
-            create: (context) => OdometerProvider(context.read<OdometerRepository>())),
-
-        // --- SERVICES ---
-        Provider<ServiceRepository>(create: (_) => ServiceRepository(supabase)),
-        ChangeNotifierProvider<ServiceProvider>(
-            create: (context) => ServiceProvider(context.read<ServiceRepository>())),
-
-        // --- RENEWALS ---
-        Provider<RenewalRepository>(create: (_) => RenewalRepository(supabase)),
-        ChangeNotifierProvider<RenewalProvider>(
-            create: (context) => RenewalProvider(context.read<RenewalRepository>())),
+          create: (context) => AuthProvider(context.read<AuthRepository>()),
+        ),
+        Provider<MotorcycleRepository>(
+          create: (_) => MotorcycleRepository(supabase),
+        ),
+        Provider<OdometerRepository>(
+          create: (_) => OdometerRepository(supabase),
+        ),
+        Provider<ServiceRepository>(
+          create: (_) => ServiceRepository(supabase),
+        ),
+        Provider<RenewalRepository>(
+          create: (_) => RenewalRepository(supabase),
+        ),
       ],
-      child: Consumer<ThemeProvider>(
-        builder: (context, themeProvider, child) {
-          return MaterialApp(
-            title: 'MotoCare Log',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: themeProvider.themeMode, // <-- Listens to the provider
-            home: const AuthGate(),
-          );
-        },
+      child: const _UserScope(),
+    );
+  }
+}
+
+/// Everything that holds a RIDER's data lives inside this widget.
+///
+/// It listens to Supabase's sign-in state. Whenever the signed-in rider
+/// changes (login, logout, expired or revoked session), the key changes,
+/// and Flutter throws away the old subtree: the old providers, their
+/// data, and the whole navigation stack. A fresh, empty set is built.
+class _UserScope extends StatefulWidget {
+  const _UserScope();
+
+  @override
+  State<_UserScope> createState() => _UserScopeState();
+}
+
+class _UserScopeState extends State<_UserScope> {
+  late String? _userId = supabase.auth.currentUser?.id;
+  StreamSubscription<AuthState>? _authSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSub = supabase.auth.onAuthStateChange.listen((state) {
+      final newId = state.session?.user.id;
+      // Token refreshes and similar events keep the same rider id,
+      // so they do not reset anything.
+      if (newId != _userId && mounted) {
+        setState(() => _userId = newId);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return KeyedSubtree(
+      key: ValueKey(_userId ?? 'signed-out'),
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MotorcycleProvider>(
+            create: (context) =>
+                MotorcycleProvider(context.read<MotorcycleRepository>()),
+          ),
+          ChangeNotifierProvider<OdometerProvider>(
+            create: (context) =>
+                OdometerProvider(context.read<OdometerRepository>()),
+          ),
+          ChangeNotifierProvider<ServiceProvider>(
+            create: (context) =>
+                ServiceProvider(context.read<ServiceRepository>()),
+          ),
+          ChangeNotifierProvider<RenewalProvider>(
+            create: (context) =>
+                RenewalProvider(context.read<RenewalRepository>()),
+          ),
+        ],
+        child: Consumer<ThemeProvider>(
+          builder: (context, themeProvider, child) {
+            return MaterialApp(
+              title: 'MotoCare Log',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: themeProvider.themeMode,
+              home: const AuthGate(),
+            );
+          },
+        ),
       ),
     );
   }
