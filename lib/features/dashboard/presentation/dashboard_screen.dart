@@ -201,11 +201,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Padding(
               padding: EdgeInsets.fromLTRB(side, 0, side, AppSpacing.md),
               child: FilledButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => LogServiceScreen(bike: bike),
-                  ),
-                ),
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => LogServiceScreen(bike: bike),
+                    ),
+                  );
+                  if (mounted) _loadData(bike);
+                },
                 child: const Text('Log service'),
               ),
             ),
