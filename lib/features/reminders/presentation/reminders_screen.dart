@@ -212,7 +212,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       (isOverdue ? overdue : dueSoon).add(_Reminder(
         title: _typeLabel(r.renewalType),
         lines: [_relative(_daysLeft(r.dueDate))],
-        note: [if (bikeName != null) bikeName, _shortDate(r.dueDate)].join(' · '),
+        note: [?bikeName, _shortDate(r.dueDate)].join(' · '),
         icon: _typeIcon(r.renewalType),
         onTap: () => _push(const RenewalsScreen()),
       ));

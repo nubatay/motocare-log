@@ -405,8 +405,8 @@ class _BarRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final sub = [
-      if (detail != null) detail!,
-      if (percent != null) percent!,
+      ?detail,
+      ?percent,
     ].join(' · ');
 
     return Padding(

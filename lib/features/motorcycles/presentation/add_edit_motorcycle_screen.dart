@@ -278,7 +278,7 @@ class _AddEditMotorcycleScreenState extends State<AddEditMotorcycleScreen> {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || _busy) return;
         final discard = await _confirmDiscard();
-        if (discard && mounted) Navigator.of(context).pop();
+        if (discard && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -549,6 +549,8 @@ class _ConfirmDeleteDialogState extends State<_ConfirmDeleteDialog> {
           style: FilledButton.styleFrom(
             backgroundColor: scheme.error,
             foregroundColor: scheme.onError,
+            disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.12),
+            disabledForegroundColor: scheme.onSurface.withValues(alpha: 0.38),
           ),
           onPressed: _matches ? () => Navigator.pop(context, true) : null,
           child: const Text('Delete forever'),

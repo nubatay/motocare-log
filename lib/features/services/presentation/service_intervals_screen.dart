@@ -498,6 +498,7 @@ class _EditIntervalSheetState extends State<_EditIntervalSheet> {
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: _save,
+                    style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
                     child: const Text('Save'),
                   ),
                 ],

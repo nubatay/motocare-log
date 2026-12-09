@@ -200,7 +200,6 @@ class _RenewalsScreenState extends State<RenewalsScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<RenewalProvider>();
     final bikeProvider = context.watch<MotorcycleProvider>();
-    final theme = Theme.of(context);
     final side = _sidePadding(MediaQuery.sizeOf(context).width);
 
     final bikeNames = {
@@ -334,7 +333,7 @@ class _RenewalCard extends StatelessWidget {
     final urgent = status != RenewalStatus.ok;
 
     final subtitle = [
-      if (bikeName != null) bikeName!,
+      ?bikeName,
       _shortDate(renewal.dueDate),
     ].join(' · ');
 
@@ -740,10 +739,8 @@ class _RenewalSheetState extends State<_RenewalSheet> {
                   // that and throws "BoxConstraints forces an infinite
                   // width". Relax the minimum width for this inline button.
                   FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                    ),
                     onPressed: _save,
+                    style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
                     child: const Text('Save'),
                   ),
                 ],
