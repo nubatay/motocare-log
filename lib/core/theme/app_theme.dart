@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppSpacing {
@@ -72,6 +73,7 @@ class AppTheme {
 
   static ThemeData _build({required Brightness brightness}) {
     final isDark = brightness == Brightness.dark;
+    final bg = isDark ? AppTokens.darkBg : AppTokens.lightBg;
 
     final scheme = isDark
         ? const ColorScheme(
@@ -82,12 +84,18 @@ class AppTheme {
             onPrimaryContainer: AppTokens.darkLink,
             secondary: AppTokens.darkLink,
             onSecondary: AppTokens.darkOnPrimary,
+            // A pale tint with link-blue text: used by the selected tab,
+            // selected chips, the segmented control, and tonal buttons.
+            secondaryContainer: AppTokens.darkIconTile,
+            onSecondaryContainer: AppTokens.darkLink,
             surface: AppTokens.darkSurface,
             onSurface: AppTokens.darkText,
             onSurfaceVariant: AppTokens.darkMuted,
             outline: AppTokens.darkOutline,
             outlineVariant: Color(0xFF2A2E3A),
             surfaceContainerHighest: AppTokens.darkIconTile,
+            inverseSurface: AppTokens.darkText,
+            onInverseSurface: AppTokens.darkBg,
             error: AppTokens.overdueDark,
             onError: AppTokens.darkOnPrimary,
             errorContainer: AppTokens.overdueBgDark,
@@ -101,12 +109,16 @@ class AppTheme {
             onPrimaryContainer: AppTokens.darkIconTile,
             secondary: AppTokens.lightLink,
             onSecondary: AppTokens.lightOnPrimary,
+            secondaryContainer: AppTokens.lightIconTile,
+            onSecondaryContainer: AppTokens.lightLink,
             surface: AppTokens.lightSurface,
             onSurface: AppTokens.lightText,
             onSurfaceVariant: AppTokens.lightMuted,
             outline: AppTokens.lightOutline,
             outlineVariant: Color(0xFFE0E0E0),
             surfaceContainerHighest: AppTokens.lightIconTile,
+            inverseSurface: AppTokens.lightText,
+            onInverseSurface: AppTokens.lightSurface,
             error: AppTokens.overdueLight,
             onError: AppTokens.lightOnPrimary,
             errorContainer: AppTokens.overdueBgLight,
@@ -114,7 +126,7 @@ class AppTheme {
           );
 
     final textTheme = TextTheme(
-      // Only the 32 pt headline is Space Grotesk Bold per spec.
+      // Space Grotesk for the big headings, Inter for everything else.
       displayLarge: GoogleFonts.spaceGrotesk(
         fontSize: 32,
         fontWeight: FontWeight.bold,
@@ -126,11 +138,15 @@ class AppTheme {
       displaySmall: GoogleFonts.spaceGrotesk(
         fontSize: 24, fontWeight: FontWeight.bold, color: scheme.onSurface),
 
-      // Everything else: Inter.
       headlineMedium: GoogleFonts.inter(
         fontSize: 22, fontWeight: FontWeight.bold, color: scheme.onSurface),
-      headlineSmall: GoogleFonts.inter(
-        fontSize: 20, fontWeight: FontWeight.bold, color: scheme.onSurface),
+      // Page titles ("Dashboard", "More", ...): bigger than sheet titles.
+      headlineSmall: GoogleFonts.spaceGrotesk(
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        color: scheme.onSurface,
+        height: 1.2,
+      ),
 
       titleLarge: GoogleFonts.inter(
         fontSize: 20, fontWeight: FontWeight.bold, color: scheme.onSurface),
@@ -140,11 +156,14 @@ class AppTheme {
         fontSize: 14, fontWeight: FontWeight.w600, color: scheme.onSurface),
 
       bodyLarge: GoogleFonts.inter(
-        fontSize: 16, fontWeight: FontWeight.w400, color: scheme.onSurface),
+        fontSize: 16, fontWeight: FontWeight.w400,
+        color: scheme.onSurface, height: 1.4),
       bodyMedium: GoogleFonts.inter(
-        fontSize: 16, fontWeight: FontWeight.w400, color: scheme.onSurfaceVariant),
+        fontSize: 16, fontWeight: FontWeight.w400,
+        color: scheme.onSurfaceVariant, height: 1.4),
       bodySmall: GoogleFonts.inter(
-        fontSize: 13, fontWeight: FontWeight.w400, color: scheme.onSurfaceVariant),
+        fontSize: 13, fontWeight: FontWeight.w400,
+        color: scheme.onSurfaceVariant, height: 1.4),
 
       labelLarge: GoogleFonts.inter(
         fontSize: 14, fontWeight: FontWeight.w600, color: scheme.onSurface),
@@ -154,27 +173,41 @@ class AppTheme {
         fontSize: 12, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
     );
 
-    final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.field),
-      borderSide: BorderSide(color: scheme.outline, width: 1),
-    );
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.field),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    // Snackbars are dark in light mode and light in dark mode, so the
+    // action link needs the opposite color.
+    final snackAction = isDark ? AppTokens.lightLink : AppTokens.darkLink;
+
+    // The floating button label is 16 px, which is too small for white on
+    // #4D6BFE (about 4.3:1). In light mode it uses the darker blue.
+    final fabBg = isDark ? scheme.primary : scheme.secondary;
+    final fabFg = isDark ? scheme.onPrimary : scheme.onSecondary;
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      scaffoldBackgroundColor: isDark ? AppTokens.darkBg : AppTokens.lightBg,
+      scaffoldBackgroundColor: bg,
       colorScheme: scheme,
       textTheme: textTheme,
       fontFamily: GoogleFonts.inter().fontFamily,
 
       appBarTheme: AppBarTheme(
-        backgroundColor: isDark ? AppTokens.darkBg : AppTokens.lightBg,
+        backgroundColor: bg,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge,
+        // Status bar icons that stay readable in both modes.
+        systemOverlayStyle: (isDark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark)
+            .copyWith(statusBarColor: Colors.transparent),
       ),
 
       // ----- Inputs: visible label + hint, 14 px corners, 2 px focus -----
@@ -190,22 +223,23 @@ class AppTheme {
           fontSize: 14, fontWeight: FontWeight.w600, color: scheme.onSurface),
         hintStyle: GoogleFonts.inter(
           fontSize: 16, color: scheme.onSurfaceVariant),
-        prefixIconColor: scheme.onSurfaceVariant,
+        helperStyle: GoogleFonts.inter(
+          fontSize: 13, color: scheme.onSurfaceVariant),
+        errorStyle: GoogleFonts.inter(fontSize: 13, color: scheme.error),
+        errorMaxLines: 2,
+        // The prefix icon follows focus and error states.
+        prefixIconColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.error)) return scheme.error;
+          if (states.contains(WidgetState.focused)) return scheme.primary;
+          return scheme.onSurfaceVariant;
+        }),
         suffixIconColor: scheme.onSurfaceVariant,
-        border: inputBorder,
-        enabledBorder: inputBorder,
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.field),
-          borderSide: BorderSide(color: scheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.field),
-          borderSide: BorderSide(color: scheme.error, width: 1),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.field),
-          borderSide: BorderSide(color: scheme.error, width: 2),
-        ),
+        border: border(scheme.outline, 1.5),
+        enabledBorder: border(scheme.outline, 1.5),
+        disabledBorder: border(scheme.outline.withValues(alpha: 0.4), 1),
+        focusedBorder: border(scheme.primary, 2),
+        errorBorder: border(scheme.error, 1.5),
+        focusedErrorBorder: border(scheme.error, 2),
       ),
 
       // ----- Primary buttons: 52 px tall, 14 px corners, 19 bold label -----
@@ -217,10 +251,10 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppRadius.button)),
           textStyle: GoogleFonts.inter(
             fontSize: 19, fontWeight: FontWeight.bold),
-          // Keep the button visually "on" during loading; we gate taps
-          // in the widget instead of via `onPressed: null`.
-          disabledBackgroundColor: scheme.primary,
-          disabledForegroundColor: scheme.onPrimary,
+          // A disabled or busy button keeps its brand color but is dimmed,
+          // so it reads as "waiting" and not as "working".
+          disabledBackgroundColor: scheme.primary.withValues(alpha: 0.55),
+          disabledForegroundColor: scheme.onPrimary.withValues(alpha: 0.85),
         ),
       ),
 
@@ -253,6 +287,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surface,
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
@@ -271,6 +306,125 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) return scheme.primary;
           return scheme.outline;
         }),
+      ),
+
+      // ----- Bottom navigation: pale pill and link-blue selected tab -----
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        height: 72,
+        indicatorColor: scheme.secondaryContainer,
+        indicatorShape: const StadiumBorder(),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 24,
+            color: selected
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+          );
+        }),
+      ),
+
+      // ----- Floating action button -----
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: fabBg,
+        foregroundColor: fabFg,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card)),
+        extendedTextStyle: GoogleFonts.inter(
+          fontSize: 16, fontWeight: FontWeight.bold),
+      ),
+
+      // ----- Chips (filters) -----
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surface,
+        selectedColor: scheme.secondaryContainer,
+        checkmarkColor: scheme.onSecondaryContainer,
+        side: BorderSide(color: scheme.outline.withValues(alpha: 0.5)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill)),
+        labelStyle: GoogleFonts.inter(
+          fontSize: 14, fontWeight: FontWeight.w600, color: scheme.onSurface),
+      ),
+
+      // ----- Segmented control (expense period) -----
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          foregroundColor: scheme.onSurface,
+          selectedForegroundColor: scheme.onSecondaryContainer,
+          selectedBackgroundColor: scheme.secondaryContainer,
+          side: BorderSide(color: scheme.outline),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12)),
+          textStyle: GoogleFonts.inter(
+            fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+
+      // ----- Snackbars: floating, so they never hide behind the FAB -----
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: GoogleFonts.inter(
+          fontSize: 14, color: scheme.onInverseSurface),
+        actionTextColor: snackAction,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12)),
+      ),
+
+      // ----- Dialogs and bottom sheets -----
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20)),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        modalBackgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: scheme.outline,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      ),
+
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: scheme.outline.withValues(alpha: 0.2)),
+        ),
+        textStyle: GoogleFonts.inter(fontSize: 15, color: scheme.onSurface),
+      ),
+
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.surfaceContainerHighest,
+        circularTrackColor: Colors.transparent,
+      ),
+
+      listTileTheme: ListTileThemeData(
+        iconColor: scheme.onSurfaceVariant,
+      ),
+
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: scheme.primary,
+        selectionColor: scheme.primary.withValues(alpha: 0.3),
+        selectionHandleColor: scheme.primary,
       ),
     );
   }
