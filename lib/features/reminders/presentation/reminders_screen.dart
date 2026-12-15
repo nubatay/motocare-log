@@ -14,6 +14,7 @@ import '../../renewals/providers/renewal_provider.dart';
 import '../../services/domain/service_calculator.dart';
 import '../../services/presentation/service_screen.dart';
 import '../../services/providers/service_provider.dart';
+import '../../suggestions/presentation/alerts_panel.dart';
 
 /// Widest the content may get on big screens (web, tablets).
 const double _maxContentWidth = 560;
@@ -282,15 +283,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   _Section(title: 'Due soon', isOverdue: false, items: dueSoon),
               ],
 
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                'This list is your reminder on every device. Phone '
-                'notifications are planned for a future version.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              const SizedBox(height: AppSpacing.lg),
+              const AlertsPanel(),
             ],
           ),
         ),

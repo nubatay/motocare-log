@@ -17,6 +17,8 @@ import 'features/services/data/service_repository.dart';
 import 'features/services/providers/service_provider.dart';
 import 'features/renewals/data/renewal_repository.dart';
 import 'features/renewals/providers/renewal_provider.dart';
+import 'features/suggestions/data/notification_service.dart';
+import 'features/suggestions/providers/alerts_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -118,6 +120,12 @@ class _UserScopeState extends State<_UserScope> {
           ChangeNotifierProvider<RenewalProvider>(
             create: (context) =>
                 RenewalProvider(context.read<RenewalRepository>()),
+          ),
+          ChangeNotifierProvider<AlertsProvider>(
+            create: (_) => AlertsProvider(
+              notifications: NotificationService(),
+              userId: _userId,
+            ),
           ),
         ],
         child: Consumer<ThemeProvider>(

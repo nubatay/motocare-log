@@ -13,6 +13,8 @@ import '../../services/domain/service_calculator.dart';
 import '../../services/presentation/log_service_screen.dart';
 import '../../services/presentation/service_screen.dart';
 import '../../services/providers/service_provider.dart';
+import '../../suggestions/presentation/suggestions_card.dart';
+import '../../suggestions/providers/alerts_provider.dart';
 
 /// Widest the content may get on big screens (web, tablets).
 const double _maxContentWidth = 560;
@@ -42,6 +44,11 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   String? _lastLoadedBikeId;
   int? _lastLoadedOdometer;
+
+  /// The motorcycle whose data is fully loaded. Alerts are only planned
+  /// when this matches the active motorcycle, so a half-switched screen
+  /// never schedules alerts for the wrong bike.
+  String? _dataBikeId;
 
   @override
   void didChangeDependencies() {
@@ -84,6 +91,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         motorcycleId: bike.id,
         estimatedOdometer: estimatedOdo,
       );
+      if (mounted && serviceProvider.errorMessage == null) {
+        _dataBikeId = bike.id;
+      }
     }
   }
 
@@ -95,6 +105,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final serviceProvider = context.watch<ServiceProvider>();
 
     if (activeBike == null) {
+      final alerts = context.read<AlertsProvider>();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) alerts.clear();
+      });
       return _NoBikeState(onOpenMotorcycles: widget.onOpenMotorcycles);
     }
 
@@ -133,6 +147,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ].join(', ');
 
     final estimatedKm = odo.estimate?.estimatedKm ?? bike.currentOdometer;
+    if (_dataBikeId == bike.id) {
+      final alerts = context.read<AlertsProvider>();
+      final overviews = services.overviews;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          alerts.sync(
+            bike: bike,
+            estimatedKm: estimatedKm,
+            overviews: overviews,
+          );
+        }
+      });
+    }
+
     final lastDate = odo.latestReading?.readingDate;
     final daysSince =
         lastDate == null ? null : DateTime.now().difference(lastDate).inDays;
@@ -194,6 +222,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                       ),
+                    SuggestionsCard(
+                      bike: bike,
+                      estimatedKm: estimatedKm,
+                      overviews: services.overviews,
+                      onSetDailyDistance: openUpdateOdometer,
+                    ),
                   ],
                 ),
               ),
