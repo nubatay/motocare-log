@@ -5,6 +5,7 @@
 // it "notifies" Flutter, and any screen listening to it will rebuild.
 
 import 'package:flutter/foundation.dart';
+
 import '../data/auth_repository.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -17,11 +18,12 @@ class AuthProvider extends ChangeNotifier {
   // ---------------------------------------------------------------
   bool _isLoading = false;
   String? _errorMessage;
+  bool _emailConfirmationRequired = false;
 
   // ---------------------------------------------------------------
   // Public getters (screens read these to decide what to draw)
   // ---------------------------------------------------------------
-  
+
   /// True while a network request is running. Screens use this to
   /// show a spinner and disable buttons.
   bool get isLoading => _isLoading;
@@ -29,6 +31,8 @@ class AuthProvider extends ChangeNotifier {
   /// If the last action failed, this holds the friendly message.
   /// If null, there is no error.
   String? get errorMessage => _errorMessage;
+
+  bool get emailConfirmationRequired => _emailConfirmationRequired;
 
   /// True if someone is currently logged in (useful for the AuthGate).
   bool get isLoggedIn => _repo.currentUser != null;
@@ -63,9 +67,14 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String name,
   }) async {
+    _emailConfirmationRequired = false;
     _setLoading(true);
     try {
-      await _repo.signUp(email: email, password: password, name: name);
+      _emailConfirmationRequired = !await _repo.signUp(
+        email: email,
+        password: password,
+        name: name,
+      );
       return true;
     } on AuthFailure catch (e) {
       _errorMessage = e.message;

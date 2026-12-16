@@ -22,9 +22,20 @@ import 'features/suggestions/providers/alerts_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  const supabasePublishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+  );
+  if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) {
+    throw StateError(
+      'Missing Supabase configuration. Provide SUPABASE_URL and '
+      'SUPABASE_PUBLISHABLE_KEY using --dart-define.',
+    );
+  }
+
   await Supabase.initialize(
-    url: 'https://yfxleiyitrqzksmljjyp.supabase.co',
-    publishableKey: 'sb_publishable_FYSGTk5mPRJFv9tjylJ0yQ_fclXf1_U',
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
   );
   runApp(const MotoCareApp());
 }

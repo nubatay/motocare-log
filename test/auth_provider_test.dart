@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 // A fake repository that we control
 class FakeAuthRepository implements AuthRepository {
   bool shouldFail = false;
+  bool signUpReturnsSession = true;
 
   @override
   User? get currentUser => null;
@@ -20,7 +21,11 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUp({required String email, required String password, required String name}) async {}
+  Future<bool> signUp({
+    required String email,
+    required String password,
+    required String name,
+  }) async => signUpReturnsSession;
 
   @override
   Future<void> signOut() async {}
@@ -39,7 +44,7 @@ void main() {
       expect(provider.isLoading, isFalse);
 
       final future = provider.login(email: 'a@b.com', password: '12345678');
-      
+
       // Immediately after calling login, it should be loading
       expect(provider.isLoading, isTrue);
 
@@ -59,6 +64,20 @@ void main() {
       expect(success, isFalse);
       expect(provider.isLoading, isFalse);
       expect(provider.errorMessage, 'Fake error'); // Caught the AuthFailure!
+    });
+
+    test('register indicates when email confirmation is required', () async {
+      final fakeRepo = FakeAuthRepository()..signUpReturnsSession = false;
+      final provider = AuthProvider(fakeRepo);
+
+      final success = await provider.register(
+        email: 'a@b.com',
+        password: '12345678',
+        name: 'Rider',
+      );
+
+      expect(success, isTrue);
+      expect(provider.emailConfirmationRequired, isTrue);
     });
   });
 }

@@ -50,6 +50,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
     if (ok && mounted) {
       TextInput.finishAutofillContext(); // lets the phone offer to save it
+      if (context.read<AuthProvider>().emailConfirmationRequired) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Account created. Check your email to confirm your address '
+              'before signing in.',
+            ),
+          ),
+        );
+      }
       Navigator.of(context).pop();
     }
   }

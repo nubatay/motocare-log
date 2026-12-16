@@ -2,6 +2,7 @@
 // Note: The 30-day session rule has been removed. Sessions now stay
 // active on the device until the user explicitly signs out.
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// A friendly, user-facing error for auth failures.
@@ -27,20 +28,23 @@ class AuthRepository {
   // ---------------------------------------------------------------
   // Register
   // ---------------------------------------------------------------
-  Future<void> signUp({
+  Future<bool> signUp({
     required String email,
     required String password,
     required String name,
   }) async {
     try {
-      await _client.auth.signUp(
+      final response = await _client.auth.signUp(
         email: email.trim(),
         password: password, // do NOT trim — see validators.dart
         data: {'name': name.trim()},
       );
-    } on AuthException catch (e) {
+      return response.session != null;
+    } on AuthException catch (e, stackTrace) {
+      _logAuthError('sign-up', e, stackTrace);
       throw AuthFailure(_friendlySignUpMessage(e));
-    } catch (_) {
+    } catch (error, stackTrace) {
+      _logAuthError('sign-up', error, stackTrace);
       throw const AuthFailure(
         'Could not create your account. Please try again.',
       );
@@ -59,11 +63,11 @@ class AuthRepository {
         email: email.trim(),
         password: password,
       );
-        } on AuthException {
-      // ADD THIS LINE to see the real error in your terminal: 
-      
-      throw const AuthFailure('Invalid email or password.');
-    } catch (_) {
+    } on AuthException catch (e, stackTrace) {
+      _logAuthError('sign-in', e, stackTrace);
+      throw AuthFailure(_friendlySignInMessage(e));
+    } catch (error, stackTrace) {
+      _logAuthError('sign-in', error, stackTrace);
       throw const AuthFailure('Could not sign you in. Please try again.');
     }
   }
@@ -94,5 +98,26 @@ class AuthRepository {
       return 'Too many attempts. Please wait a moment and try again.';
     }
     return 'Could not create your account. Please try again.';
+  }
+
+  String _friendlySignInMessage(AuthException e) {
+    final raw = e.message.toLowerCase();
+    if (raw.contains('email not confirmed')) {
+      return 'Please confirm your email before logging in.';
+    }
+    if (raw.contains('rate limit') || raw.contains('too many')) {
+      return 'Too many attempts. Please wait a moment and try again.';
+    }
+    if (raw.contains('invalid login credentials') ||
+        raw.contains('invalid credentials')) {
+      return 'Invalid email or password.';
+    }
+    return 'Could not sign you in. Please try again.';
+  }
+
+  void _logAuthError(String operation, Object error, StackTrace stackTrace) {
+    if (kDebugMode) {
+      debugPrint('Supabase $operation failed: $error\n$stackTrace');
+    }
   }
 }
